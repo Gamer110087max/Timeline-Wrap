@@ -33,7 +33,7 @@ a{color:#c6f432}
 <div class="card"><h2>Your badges</h2><div class="badges" id="badges"></div></div>
 <div class="card"><h2>Calendar heatmap</h2><p class="sub">Brighter means more distance. Tap a day to replay it.</p><div class="heat" id="heat"></div><p class="sub" id="hmsg" role="status"></p></div>
 <div class="card"><h2>Summary poster</h2><div class="bar" style="margin:0 0 12px"><button id="pph" class="on">Phone</button><button id="plt">Laptop</button><label><input type="checkbox" id="ptrail"> Include route trails (shows the area you live in)</label><button id="psave" class="pri">Save poster</button></div><canvas id="poster" class="phone" aria-label="Summary poster"></canvas><p class="sub" id="pmsg" role="status"></p></div>
-<div class="card"><h2>Where you went</h2><div class="bar" style="margin:0 0 10px"><select id="day" aria-label="Day to simulate"></select><select id="len" aria-label="Replay length"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="180">3 minutes</option></select><label><input type="checkbox" id="follow" checked> Follow me</label><select id="ava" aria-label="Avatar"><option value="">● Dot</option><option value="auto">Auto: matches travel mode</option><option>🚗</option><option>🏍️</option><option>🚶</option><option>🏃</option><option>🚲</option><option>🚀</option><option>🐱</option><option>🦊</option><option>🐼</option><option>🦄</option><option>👻</option><option>😎</option></select><button id="sim" class="pri">▶ Simulate route</button><button id="stop">Stop</button><select id="rshape" aria-label="Replay video shape"><option value="port">Portrait 9:16</option><option value="land" selected>Landscape 16:9</option></select><button id="simrec">Save replay video</button></div><canvas id="map"></canvas><input type="range" id="scrub" min="0" max="1000" value="0" style="width:100%;padding:0" aria-label="Replay position"><p class="sub" id="smsg"></p><p class="sub">Drag to pan, scroll or use the buttons to zoom. Lime is home, pink is work.</p><div class="bar" style="margin:8px 0 0"><button id="zi">Zoom in</button><button id="zo">Zoom out</button><button id="fit">Show all</button></div></div>
+<div class="card"><h2>Where you went</h2><div class="bar" style="margin:0 0 10px"><select id="day" aria-label="Day to simulate"></select><select id="len" aria-label="Replay length"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="180">3 minutes</option></select><select id="cam" aria-label="Camera"><option value="town">Town view, follow outside town</option><option value="follow">Follow me</option><option value="full">Whole route view</option></select><select id="ava" aria-label="Avatar"><option value="">● Dot</option><option value="auto">Auto: matches travel mode</option><option>🚗</option><option>🏍️</option><option>🚶</option><option>🏃</option><option>🚲</option><option>🚀</option><option>🐱</option><option>🦊</option><option>🐼</option><option>🦄</option><option>👻</option><option>😎</option></select><button id="sim" class="pri">▶ Simulate route</button><button id="stop">Stop</button><select id="rshape" aria-label="Replay video shape"><option value="port">Portrait 9:16</option><option value="land">Landscape 16:9</option></select><button id="simrec">Save replay video</button></div><canvas id="map"></canvas><input type="range" id="scrub" min="0" max="1000" value="0" style="width:100%;padding:0" aria-label="Replay position"><p class="sub" id="smsg"></p><p class="sub">Drag to pan, scroll or use the buttons to zoom. Lime is home, pink is work.</p><div class="bar" style="margin:8px 0 0"><button id="zi">Zoom in</button><button id="zo">Zoom out</button><button id="fit">Show all</button></div></div>
 <div class="card"><h2 id="bt">Distance over time</h2><div class="bars" id="bars"></div><div class="lbl" id="blbl"></div></div>
 <div class="card"><h2>Top places</h2><p class="sub">Your export has no place names. Type one and it shows up in the story too.</p><table id="tbl"></table></div>
 </div></main><script>
@@ -147,20 +147,20 @@ function fit(){const P=S.pts.filter(p=>dist(home,[p[1]/1e4,p[2]/1e4])<40);const 
  if(!P.length){view={la:home[0],lo:home[1],s:2000};return drawMap()}
  const q=(a,f)=>a[Math.floor((a.length-1)*f)],a=q(la,.01),b=q(la,.99),c_=q(lo,.01),d=q(lo,.99);
  view={la:(a+b)/2,lo:(c_+d)/2,s:Math.min(mw()/((d-c_)*R||.05),mh()/(b-a||.05))*.9};drawMap()}
-function drawMap(){if(!D||!view||!mp.clientWidth)return;const w=mw(),h=mh(),r=recSize?2:devicePixelRatio||1;if(mp.width!=Math.round(w*r)||mp.height!=h*r){mp.width=w*r;mp.height=h*r}let here;if(sim){here=where(sim.k);if($('follow').checked){view.la=here.la;view.lo=here.lo}}m.setTransform(1,0,0,1,0,0);m.fillStyle='#0b0815';m.fillRect(0,0,mp.width,mp.height);m.setTransform(r,0,0,r,0,0);
- const X=o=>w/2+(o-view.lo)*R*view.s,Y=a=>h/2-(a-view.la)*view.s,P=S.pts;m.strokeStyle=sim?'rgba(139,108,255,.16)':'rgba(139,108,255,.45)';m.lineWidth=1.2;m.beginPath();
+function drawMap(){if(!D||!view||!mp.clientWidth)return;const w=mw(),h=mh(),r=recSize?2:devicePixelRatio||1;if(mp.width!=Math.round(w*r)||mp.height!=h*r){mp.width=w*r;mp.height=h*r}let here;if(sim){here=where(sim.k);if(!sim.manual)camera(here)}m.setTransform(1,0,0,1,0,0);m.fillStyle='#0b0815';m.fillRect(0,0,mp.width,mp.height);m.setTransform(r,0,0,r,0,0);
+ const X=o=>w/2+(o-view.lo)*R*view.s,Y=a=>h/2-(a-view.la)*view.s,P=S.pts;m.strokeStyle=sim?'rgba(139,108,255,.16)':'rgba(139,108,255,.45)';m.lineWidth=.7;m.beginPath();
  for(let i=1;i<P.length;i++)if(P[i][0]-P[i-1][0]<90){m.moveTo(X(P[i-1][2]/1e4),Y(P[i-1][1]/1e4));m.lineTo(X(P[i][2]/1e4),Y(P[i][1]/1e4))}m.stroke();
  [...S.places].reverse().forEach(q=>{const p=D.places[q.i];m.fillStyle=p[2]==1?'#c6f432':p[2]==2?'#ff5fa2':'#4fd8ff';m.beginPath();m.arc(X(p[1]),Y(p[0]),Math.min(11,2+Math.sqrt(q.n)),0,7);m.fill()});
  m.fillStyle='#fff';m.font='12px '+F;S.places.slice(0,7).forEach(q=>{const p=D.places[q.i];if(p[2]||names[pkey(q.i)])m.fillText(pname(q.i),X(p[1])+10,Y(p[0])+4)});
  let km=[.1,.5,1,2,5,10,25,50,100].find(k=>k/111*view.s>60)||100;m.fillRect(12,h-16,km/111*view.s,2);m.fillText(km+' km',12,h-22);
- if(sim){const Q=sim.P,i=here.i;m.strokeStyle='#c6f432';m.lineWidth=3;m.lineJoin=m.lineCap='round';m.beginPath();m.moveTo(X(Q[0][2]/1e4),Y(Q[0][1]/1e4));
+ if(sim){const Q=sim.P,i=here.i;m.strokeStyle='#c6f432';m.lineWidth=1.1;m.lineJoin=m.lineCap='round';m.beginPath();m.moveTo(X(Q[0][2]/1e4),Y(Q[0][1]/1e4));
   for(let j=1;j<=i;j++)Q[j][0]-Q[j-1][0]<90?m.lineTo(X(Q[j][2]/1e4),Y(Q[j][1]/1e4)):m.moveTo(X(Q[j][2]/1e4),Y(Q[j][1]/1e4));
   if(here.move)m.lineTo(X(here.lo),Y(here.la));m.stroke();
   const a=D.a.find(a=>here.t>=a[0]&&here.t<=a[1]);let av=$('ava').value;if(av=='auto')av=['🚗','🏍️','🚶','🚆','🚌','🚇','📍'][a?a[2]:6];
-  m.fillStyle=av?'rgba(255,255,255,.92)':'#ff5fa2';m.strokeStyle=av?'#ff5fa2':'#fff';m.beginPath();m.arc(X(here.lo),Y(here.la),av?19:9,0,7);m.fill();m.stroke();
-  if(av){m.fillStyle='#000';m.font='24px '+F;m.textAlign='center';m.textBaseline='middle';m.fillText(av,X(here.lo),Y(here.la)+2);m.textAlign='left';m.textBaseline='alphabetic'}
-  km2=D.a.reduce((n,a)=>a[0]>=sim.from&&a[0]<=here.t?n+a[3]:n,0);
-  m.fillStyle='rgba(0,0,0,.7)';m.fillRect(10,10,230,78);m.fillStyle='#fff';m.font='700 18px '+F;m.fillText(nice(here.t),20,34);m.font='15px '+F;m.fillText(clock(here.t%DAY)+(a?' · '+MODE[a[2]]:''),20,56);m.fillStyle='#c6f432';m.fillText(n0(km2)+' km so far',20,78)}}
+  m.fillStyle=av?'rgba(255,255,255,.92)':'#ff5fa2';m.strokeStyle=av?'#ff5fa2':'#fff';m.beginPath();m.arc(X(here.lo),Y(here.la),av?16:7,0,7);m.fill();m.stroke();
+  if(av){m.fillStyle='#000';m.font='20px '+F;m.textAlign='center';m.textBaseline='middle';m.fillText(av,X(here.lo),Y(here.la)+2);m.textAlign='left';m.textBaseline='alphabetic'}
+  const km2=D.a.reduce((n,a)=>a[0]>=sim.from&&a[0]<=here.t?n+a[3]:n,0);
+  m.fillStyle='rgba(0,0,0,.7)';m.fillRect(10,10,250,78);m.fillStyle='#fff';m.font='700 18px '+F;m.fillText(sim.end&&nice(sim.P[0][0])!=nice(here.t)?'Route overview':nice(here.t),20,34);m.font='15px '+F;m.fillText(sim.end?(nice(sim.P[0][0])!=nice(here.t)?nice(sim.P[0][0])+' – '+nice(here.t):'Full day'):clock(here.t%DAY)+(a?' · '+MODE[a[2]]:''),20,56);m.fillStyle='#c6f432';m.fillText(n0(km2)+(sim.end?' km travelled':' km so far'),20,78)}}
 /* replay */
 let sim=null,srec=null;
 function unshape(){if(!recSize)return;recSize=null;mp.classList.remove('rland','rport');drawMap()}
@@ -169,28 +169,39 @@ function build(){const v=$('day').value,from=v?+v*DAY:A,to=v?from+DAY:B,P=D.p.fi
 function where(k){const{P,C}=sim,d=k*C.at(-1);let l=0,h=C.length-1;while(l<h){const x=(l+h+1)>>1;C[x]<=d?l=x:h=x-1}
  const a=P[l],b=P[l+1]||a,move=b[0]-a[0]<90,f=move&&C[l+1]>C[l]?(d-C[l])/(C[l+1]-C[l]):0;
  return{i:l,move,la:(a[1]+(b[1]-a[1])*f)/1e4,lo:(a[2]+(b[2]-a[2])*f)/1e4,t:a[0]+(b[0]-a[0])*f}}
-function frameView(){const la=sim.P.map(p=>p[1]/1e4),lo=sim.P.map(p=>p[2]/1e4),mn=x=>x.reduce((a,b)=>Math.min(a,b)),mx=x=>x.reduce((a,b)=>Math.max(a,b)),w=mw();
- view=$('follow').checked?{la:la[0],lo:lo[0],s:w/.09}:{la:(mn(la)+mx(la))/2,lo:(mn(lo)+mx(lo))/2,s:Math.min(w/((mx(lo)-mn(lo))*R||.02),mh()/(mx(la)-mn(la)||.02))*.85}}
-function start(){if(!sim){sim=build();if(!sim){$('smsg').textContent='No route points for this choice.';return false}frameView()}if(sim.k>=1)sim.k=0;sim.on=true;$('sim').textContent='Pause';$('smsg').textContent='';setPlay(false);return true}
-function endRec(save_){if(!srec)return;if(!save_){srec.onstop=null;$('smsg').textContent='Recording cancelled.'}srec.stop();srec=null;unshape()}
+const pct=(a,f)=>a[Math.floor((a.length-1)*f)];
+function bounds(P,f){const la=P.map(p=>p[1]/1e4).sort((a,b)=>a-b),lo=P.map(p=>p[2]/1e4).sort((a,b)=>a-b);return[pct(la,f),pct(la,1-f),pct(lo,f),pct(lo,1-f)]}
+function frameView(){const near=S.pts.filter(p=>dist(home,[p[1]/1e4,p[2]/1e4])<40);sim.town=bounds(near.length>1?near:sim.P,.005);sim.all=bounds(sim.P,0);sim.key=null;sim.away=false;sim.manual=false}
+function boxView([a,b,c_,d]){const w=mw(),h=mh(),s=Math.min(w*.9/((d-c_)*R||.02),(h-120)*.92/(b-a||.02));return{la:(a+b)/2+45/s,lo:(c_+d)/2,s}}
+function camera(here){const mode=$('cam').value,[a,b,c_,d]=sim.town,my=(b-a)*.08,mx=(d-c_)*.08;
+ const inside=here.la>=a&&here.la<=b&&here.lo>=c_&&here.lo<=d,far=here.la<a-my||here.la>b+my||here.lo<c_-mx||here.lo>d+mx;
+ if(far)sim.away=true;else if(inside)sim.away=false;
+ const key=sim.end||mode=='full'?'all':mode=='follow'?'follow':sim.away?'away':'town';
+ const to=key=='all'?boxView(sim.all):key=='town'?boxView(sim.town):{la:here.la,lo:here.lo,s:key=='follow'?mw()/.09:Math.min(mw()/.35,boxView(sim.town).s*2)};
+ const now=performance.now();if(key!=sim.key){sim.f0={...view};sim.t0=sim.key?now:0;sim.key=key}
+ const p=ease((now-sim.t0)/600);view={la:sim.f0.la+(to.la-sim.f0.la)*p,lo:sim.f0.lo+(to.lo-sim.f0.lo)*p,s:p<1?sim.f0.s*Math.pow(to.s/sim.f0.s,p):to.s}}
+function start(){if(!sim){sim=build();if(!sim){$('smsg').textContent='No route points for this choice.';return false}frameView()}if(sim.k>=1){sim.k=0;frameView()}clearTimeout(endT);sim.end=false;sim.manual=false;sim.on=true;$('sim').textContent='Pause';$('smsg').textContent='';setPlay(false);return true}
+let endT;
+function endRec(save_){clearTimeout(endT);if(!srec)return;if(!save_){srec.onstop=null;$('smsg').textContent='Recording cancelled.'}srec.stop();srec=null;unshape()}
 function stopSim(){endRec(false);sim=null;$('sim').textContent='▶ Simulate route';$('scrub').value=0}
 $('sim').onclick=()=>{if(sim&&sim.on){sim.on=false;$('sim').textContent='▶ Resume'}else start()};
 $('stop').onclick=()=>{stopSim();fit()};
 $('day').onchange=()=>{stopSim();fit();start()};
 $('ava').onchange=()=>{try{localStorage.setItem('tlw-ava',$('ava').value)}catch(e){}if(sim)drawMap()};
 try{$('ava').value=localStorage.getItem('tlw-ava')||''}catch(e){}
-$('follow').onchange=()=>{if(sim){frameView();drawMap()}};
-$('scrub').oninput=()=>{if(!sim){sim=build();if(!sim)return;frameView()}sim.k=$('scrub').value/1000;drawMap()};
+$('cam').onchange=()=>{try{localStorage.setItem('tlw-cam',$('cam').value)}catch(e){}if(sim){sim.manual=false;drawMap()}};
+try{$('cam').value=localStorage.getItem('tlw-cam')||'town'}catch(e){}
+$('scrub').oninput=()=>{if(!sim){sim=build();if(!sim)return;frameView()}sim.k=$('scrub').value/1000;sim.end=sim.k>=1;sim.manual=false;sim.key=null;drawMap()};
 $('simrec').onclick=()=>{if(srec)return;const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
  if(!type||!mp.captureStream){$('smsg').textContent='This browser can’t record video. Try Chrome or Edge on a computer.';return}
  stopSim();const port=$('rshape').value=='port';recSize=port?[540,960]:[960,540];mp.classList.add(port?'rport':'rland');if(!start()){unshape();return}drawMap();mp.scrollIntoView({block:'center'});const ch=[],r=new MediaRecorder(mp.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6});r.ondataavailable=e=>ch.push(e.data);
  r.onstop=()=>{save(new Blob(ch,{type}),'my-route-'+$('rshape').value+(type.includes('mp4')?'.mp4':'.webm'));$('smsg').textContent='Replay video ready.'};srec=r;r.start();$('smsg').textContent='Recording. Keep this tab open and visible.'};
-let sl=0;function simTick(now){const dt=Math.min(100,now-sl);sl=now;if(sim&&sim.on){sim.k=Math.min(1,sim.k+dt/1000/+$('len').value);$('scrub').value=sim.k*1000;drawMap();if(sim.k>=1){sim.on=false;$('sim').textContent='▶ Replay';if(srec)setTimeout(()=>endRec(true),600)}}else if(srec)drawMap();requestAnimationFrame(simTick)}
+let sl=0;function simTick(now){const dt=Math.min(100,now-sl);sl=now;if(sim&&sim.on){sim.k=Math.min(1,sim.k+dt/1000/+$('len').value);$('scrub').value=sim.k*1000;drawMap();if(sim.k>=1){sim.on=false;sim.end=true;$('sim').textContent='▶ Replay';drawMap();if(srec)endT=setTimeout(()=>endRec(true),3800)}}else if(srec||sim&&sim.key&&performance.now()-sim.t0<1100)drawMap();requestAnimationFrame(simTick)}
 requestAnimationFrame(simTick);
 function days(){const set_=new Set(D.p.filter(p=>p[0]>=A&&p[0]<B).map(p=>Math.floor(p[0]/DAY)));$('day').innerHTML='<option value="">Whole selected period</option>'+[...set_].reverse().map(d=>`<option value="${d}">${nice(d*DAY)}${S.dayKm[d]?' · '+n0(S.dayKm[d])+' km':''}</option>`).join('')}
-let drag;mp.onpointerdown=e=>{$('follow').checked=false;drag=[e.clientX,e.clientY];mp.setPointerCapture(e.pointerId)};mp.onpointerup=mp.onpointercancel=()=>drag=null;
+let drag;mp.onpointerdown=e=>{if(sim)sim.manual=true;drag=[e.clientX,e.clientY];mp.setPointerCapture(e.pointerId)};mp.onpointerup=mp.onpointercancel=()=>drag=null;
 mp.onpointermove=e=>{if(!drag)return;view.lo-=(e.clientX-drag[0])/view.s/R;view.la+=(e.clientY-drag[1])/view.s;drag=[e.clientX,e.clientY];drawMap()};
-const zoom=f=>{view.s*=f;drawMap()};mp.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)};$('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('fit').onclick=fit;
+const zoom=f=>{if(sim)sim.manual=true;view.s*=f;drawMap()};mp.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)};$('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('fit').onclick=fit;
 /* page */
 const esc=t=>String(t).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
 const HEAT=['#241e3d','#3f2f7a','#6b4fd0','#a58bff','#c6f432'];
