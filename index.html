@@ -1,0 +1,282 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Timeline Wrapped</title>
+<style>
+:root{color-scheme:dark}[hidden]{display:none!important}#drop{border:2px dashed #3b3263;border-radius:16px;padding:22px;text-align:center;margin-top:16px}#drop.over{border-color:#c6f432}#drop p{margin:8px 0 0}
+*{box-sizing:border-box}body{margin:0;background:#0e0b1a;color:#f4f1ff;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1000px;margin:auto;padding:24px 16px 60px}h1{font-size:30px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}.sub{color:#a9a2c6;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+button,select,input{font:inherit;background:#221c3a;color:inherit;border:1px solid #3b3263;border-radius:10px;padding:7px 12px;color-scheme:dark}
+button{cursor:pointer}button.on,button.pri{background:#c6f432;color:#151022;border-color:#c6f432;font-weight:700}
+.story{display:flex;flex-direction:column;align-items:center;gap:10px}#st{width:min(100%,390px);aspect-ratio:9/16;border-radius:22px;cursor:pointer;touch-action:manipulation}
+.card{background:#19142e;border-radius:16px;padding:18px;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}.tile{background:#19142e;border-radius:14px;padding:14px}.tile b{display:block;font-size:26px}.tile span{color:#a9a2c6;font-size:13px}
+#map{width:100%;height:460px;border-radius:12px;background:#0b0815;touch-action:none;cursor:grab}
+.bars{display:flex;align-items:flex-end;gap:4px;height:160px}.bars div{flex:1;background:#8b6cff;border-radius:4px 4px 0 0;min-height:2px}.lbl{display:flex;gap:4px}.lbl span{flex:1;text-align:center;font-size:10px;color:#a9a2c6;overflow:hidden;white-space:nowrap}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #2b2448}th{color:#a9a2c6;font-weight:500;font-size:13px}td input{width:100%;min-width:90px;padding:4px 8px}
+a{color:#c6f432}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.badge{background:#221c3a;border:1px solid #c6f432;border-radius:14px;padding:12px;text-align:center}.badge i{font-style:normal;font-size:34px;display:block}.badge b{display:block}.badge span{font-size:12px;color:#a9a2c6}.badge.off{border-color:#2b2448;opacity:.45}
+.heat{overflow-x:auto}.yr{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;width:max-content;margin:4px 0 12px}.yr button{padding:0;border:0;border-radius:3px;min-width:0}.yr button:disabled{cursor:default}
+#poster{display:block;margin:0 auto 12px;max-width:100%;border-radius:12px}#poster.phone{width:320px}#poster.laptop{width:100%}
+#map{height:460px}
+@media(min-width:900px){main{max-width:1150px}.top{display:grid;grid-template-columns:390px 1fr;gap:20px;align-items:start;margin-bottom:0}.top .tiles{grid-template-columns:1fr 1fr}.top .tile b{font-size:34px}#map{height:560px}}
+@media(max-width:600px){h1{font-size:24px}#map{height:340px}.card{padding:14px}button,select,input{padding:9px 12px}.badges{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<h1>Your Timeline, Wrapped</h1><p class="sub">Pick any stretch of time. Your file is read on this device and is never uploaded.</p>
+<div id="drop"><button class="pri" id="pick">Choose your Timeline JSON</button><input type="file" id="file" accept=".json,application/json" hidden><p class="sub">or drop the file here</p>
+<p class="sub">To get it on Android: phone Settings › Location › Location services › Timeline › Export Timeline data. On iPhone: Google Maps › your photo › Your Timeline › ⋯ › Location &amp; privacy settings › Export Timeline data. Menus can differ by version.</p><p id="umsg" role="status"></p></div>
+<div id="app" hidden>
+<div class="bar" id="presets"></div>
+<div class="bar"><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label></div>
+<div class="top"><section class="story"><canvas id="st" width="1080" height="1920" aria-label="Animated story of the selected period"></canvas>
+<div class="bar" style="margin:0;justify-content:center"><button id="prev">‹ Back</button><button id="play" class="pri">Pause</button><button id="next">Next ›</button><select id="shape" aria-label="Story video shape"><option value="port">Portrait 9:16</option><option value="land">Landscape 16:9</option></select><button id="rec">Save as video</button><button id="png">Save this slide</button></div>
+<p class="sub" id="msg"></p></section>
+<div class="tiles" id="tiles"></div></div>
+<div class="card"><h2>Your badges</h2><div class="badges" id="badges"></div></div>
+<div class="card"><h2>Calendar heatmap</h2><p class="sub">Brighter means more distance. Tap a day to replay it.</p><div class="heat" id="heat"></div><p class="sub" id="hmsg" role="status"></p></div>
+<div class="card"><h2>Summary poster</h2><div class="bar" style="margin:0 0 12px"><button id="pph" class="on">Phone</button><button id="plt">Laptop</button><label><input type="checkbox" id="ptrail"> Include route trails (shows the area you live in)</label><button id="psave" class="pri">Save poster</button></div><canvas id="poster" class="phone" aria-label="Summary poster"></canvas><p class="sub" id="pmsg" role="status"></p></div>
+<div class="card"><h2>Where you went</h2><div class="bar" style="margin:0 0 10px"><select id="day" aria-label="Day to simulate"></select><select id="len" aria-label="Replay length"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">1 minute</option><option value="180">3 minutes</option></select><label><input type="checkbox" id="follow" checked> Follow me</label><select id="ava" aria-label="Avatar"><option value="">● Dot</option><option value="auto">Auto: matches travel mode</option><option>🚗</option><option>🏍️</option><option>🚶</option><option>🏃</option><option>🚲</option><option>🚀</option><option>🐱</option><option>🦊</option><option>🐼</option><option>🦄</option><option>👻</option><option>😎</option></select><button id="sim" class="pri">▶ Simulate route</button><button id="stop">Stop</button><select id="rshape" aria-label="Replay video shape"><option value="port">Portrait 9:16</option><option value="land" selected>Landscape 16:9</option></select><button id="simrec">Save replay video</button></div><canvas id="map"></canvas><input type="range" id="scrub" min="0" max="1000" value="0" style="width:100%;padding:0" aria-label="Replay position"><p class="sub" id="smsg"></p><p class="sub">Drag to pan, scroll or use the buttons to zoom. Lime is home, pink is work.</p><div class="bar" style="margin:8px 0 0"><button id="zi">Zoom in</button><button id="zo">Zoom out</button><button id="fit">Show all</button></div></div>
+<div class="card"><h2 id="bt">Distance over time</h2><div class="bars" id="bars"></div><div class="lbl" id="blbl"></div></div>
+<div class="card"><h2>Top places</h2><p class="sub">Your export has no place names. Type one and it shows up in the story too.</p><table id="tbl"></table></div>
+</div></main><script>
+let D=null;
+const $=id=>document.getElementById(id),DAY=1440,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MODE=['Car','Motorbike','Walking','Train','Bus','Metro','Other'],COL=['#c6f432','#ff5fa2','#4fd8ff','#ffb03a','#8b6cff','#fff','#888'];
+let names={};try{names=JSON.parse(localStorage.getItem('tlw-names'))||{}}catch(e){}
+const iso=m=>new Date(m*60000).toISOString().slice(0,10),toMin=s=>Date.parse(s+'T00:00:00Z')/60000;
+const nice=m=>{const d=new Date(m*60000);return d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const clock=t=>{t=Math.round(t)%DAY;let h=Math.floor(t/60),x=t%60;return ((h%12)||12)+':'+String(x).padStart(2,'0')+(h<12?' am':' pm')};
+const n0=x=>Math.round(x).toLocaleString('en-US');
+function dist(a,b){const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])/2*R),y=(b[0]-a[0])*R;return 6371*Math.hypot(x,y)}
+let home,rank,first,MIN,MAX;
+const pkey=i=>D.places[i][0].toFixed(4)+','+D.places[i][1].toFixed(4);
+function pname(i){if(names[pkey(i)])return names[pkey(i)];const p=D.places[i];if(p[2]==1)return 'Home';if(p[2]==2)return 'Work';
+ const k=dist(home,p),dir=['N','NE','E','SE','S','SW','W','NW'][(Math.round(Math.atan2((p[1]-home[1])*Math.cos(home[0]*Math.PI/180),p[0]-home[0])/(Math.PI/4))+8)%8];
+ return 'Spot '+rank[i]+' · '+(k<1?Math.round(k*1000)+' m ':k.toFixed(1)+' km ')+dir}
+let S,A,B;
+function stats(){
+ const s={km:0,mode:Array(7).fill(0),road:0,days:new Set(),pl:{},time:[0,0,0],work:new Set(),dayKm:{},month:{},com:[],leave:{},night:0,far:{},farthest:0};
+ for(const a of D.a){if(a[0]<A||a[0]>=B)continue;const d=Math.floor(a[0]/DAY);s.km+=a[3];s.mode[a[2]]+=a[3];s.road+=a[1]-a[0];s.dayKm[d]=(s.dayKm[d]||0)+a[3];s.days.add(d)}
+ let prev=null;
+ for(const v of D.v){const lo=Math.max(v[0],A),hi=Math.min(v[1],B);if(hi<=lo){prev=v;continue}
+  for(let d=Math.floor(lo/DAY);d<=Math.floor((hi-1)/DAY);d++)s.days.add(d);
+  const p=D.places[v[2]],q=s.pl[v[2]]||(s.pl[v[2]]={i:v[2],n:0,t:0});s.time[p[2]]+=hi-lo;q.t+=hi-lo;
+  if(v[0]>=A){q.n++;const d=Math.floor(v[0]/DAY);if(p[2]==2)s.work.add(d);
+   if(p[2]==1&&v[0]%DAY<300&&prev&&prev[2]!=v[2])s.night++;
+   if(prev&&D.places[prev[2]][2]==1&&p[2]==2){const t=v[0]-prev[1];if(t>5&&t<180)s.com.push(t)}}
+  const k=dist(home,p);if(k>60){for(let d=Math.floor(lo/DAY);d<=Math.floor((hi-1)/DAY);d++)s.far[d]=p;s.farthest=Math.max(s.farthest,k)}
+  if(p[2]==1&&v[1]<B&&v[1]>=A){const d=Math.floor(v[1]/DAY),t=v[1]%DAY;if(t>=300&&!(d in s.leave))s.leave[d]=t}
+  prev=v}
+ s.places=Object.values(s.pl).sort((a,b)=>b.n-a.n);s.other=s.places.filter(q=>!D.places[q.i][2]);
+ s.fresh=s.other.filter(q=>first[q.i]>=A).length;
+ const best=Object.entries(s.dayKm).sort((a,b)=>b[1]-a[1])[0];s.best=best?{m:best[0]*DAY,km:best[1]}:null;
+ const med=x=>x.length?x.sort((a,b)=>a-b)[x.length>>1]:null;s.commute=med(s.com);s.leaveT=med(Object.values(s.leave));
+ const span=(B-A)/DAY;s.unit=span<=62?'day':span<=1100?'month':'year';
+ const key=m=>{const d=iso(m);return s.unit=='day'?d:d.slice(0,s.unit=='month'?7:4)};
+ s.buckets=new Map();for(let m=A;m<B;m+=DAY)if(!s.buckets.has(key(m)))s.buckets.set(key(m),0);
+ for(const d in s.dayKm){const k=key(d*DAY);s.buckets.set(k,s.buckets.get(k)+s.dayKm[d])}
+ s.pts=D.p.filter(p=>p[0]>=A&&p[0]<B);
+ return s}
+const blabel=(k,u)=>u=='day'?+k.slice(8):u=='month'?MON[+k.slice(5)-1]:k;
+/* badges */
+function badges(s){const T=s.time.reduce((a,b)=>a+b,0)||1,home_=Math.round(100*s.time[1]/T),top=s.other[0]?.n||0;return[
+ ['🦉','Night Owl',s.night,5,'home after midnight 5+ times'],['🌅','Early Bird',s.leaveT!=null&&s.leaveT<540?1:0,1,'usually out before 9 am'],
+ ['🛣️','Road Tripper',Object.keys(s.far).length,1,'a day over 60 km from home'],['🧭','Explorer',s.fresh,50,'50+ first-time places'],
+ ['🏠','Homebody',home_,70,'70% of stop time at home'],['💼','Office Regular',s.work.size,40,'40+ days at work'],
+ ['🔁','Loyal Customer',top,10,'one spot 10+ times'],['🔥','Big Day',s.best?s.best.km:0,200,'200+ km in one day'],
+ ['💯','Thousand Club',s.km,1000,'1,000+ km travelled'],['🏍️','Biker',s.mode[1],200,'200+ km by motorbike'],['👟','Walker',s.mode[2],50,'50+ km on foot']
+].map(b=>({icon:b[0],name:b[1],got:b[2]>=b[3],how:b[4]}))}
+/* story */
+const st=$('st'),c=st.getContext('2d'),F='system-ui,-apple-system,Segoe UI,sans-serif',DUR=4200;
+let slides=[],cur=0,t0=0,playing=true,el=0,recorder=null;
+function text(t,y,size,col='#fff',w=800,x=80,max=920){c.font=`${w} ${size}px ${F}`;while(c.measureText(t).width>max&&size>20)c.font=`${w} ${--size}px ${F}`;c.fillStyle=col;c.textAlign='left';c.fillText(t,x,y)}
+const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
+function rows(list,y,k){const max=Math.max(...list.map(r=>r[1]),1);list.forEach((r,i)=>{const yy=y+i*170,e=ease(k*2-i*.15);text(r[0],yy,46,'#fff',700,80,640);c.textAlign='right';c.font=`700 46px ${F}`;c.fillText(r[2],1000,yy);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(80,yy+28,920,34);c.fillStyle=COL[i%5];c.fillRect(80,yy+28,920*r[1]/max*e,34)})}
+function route(k,y,h){const P=S.pts.filter(p=>dist(home,[p[1]/1e4,p[2]/1e4])<40);if(P.length<2)return;const q=(a,f)=>a[Math.floor((a.length-1)*f)];
+ const la=P.map(p=>p[1]).sort((a,b)=>a-b),lo=P.map(p=>p[2]).sort((a,b)=>a-b),a=q(la,.005),b=q(la,.995),d=q(lo,.005),e=q(lo,.995),r=Math.cos(home[0]*Math.PI/180),sc=Math.min(920/((e-d)*r||1),h/(b-a||1));
+ const X=v=>540+(v-(d+e)/2)*r*sc,Y=v=>y+h/2-(v-(a+b)/2)*sc,n=Math.floor(P.length*ease(k*1.2));
+ c.save();c.beginPath();c.rect(40,y,1000,h);c.clip();c.strokeStyle='rgba(198,244,50,.55)';c.lineWidth=2.5;c.beginPath();
+ for(let i=1;i<n;i++){if(P[i][0]-P[i-1][0]<90){c.moveTo(X(P[i-1][2]),Y(P[i-1][1]));c.lineTo(X(P[i][2]),Y(P[i][1]))}}c.stroke();c.restore()}
+function make(){
+ const s=S,L=[],add=(bg,f,y0=480,y1=1100)=>L.push({bg,f,y0,y1}),period=nice(A)+' to '+nice(B-DAY);
+ if(!s.days.size){add(['#333','#111'],()=>text('No data for these dates',900,64));return L}
+ add(['#5b2be0','#13082e'],k=>{text('YOUR',620,90,'#c6f432');text('WRAPPED',800,190);text(period,900,44,'#ddd',500);text(n0(s.days.size)+' days on record',1000,54)});
+ add(['#0d5c63','#061a22'],k=>{text('You covered',560,60);text(n0(s.km*ease(k*1.6))+' km',800,200,'#c6f432');const t=s.km/375;text(dist(home,[31.52,74.36])<60&&t>=1.5?'About '+t.toFixed(0)+' Lahore to Islamabad drives':'About '+n0(s.km/s.days.size)+' km a day',940,48);text(n0(s.road/60)+' hours on the move',1040,48,'#bde',500)});
+ const m=s.mode.map((v,i)=>[MODE[i],v,n0(v)+' km']).filter(r=>r[1]>=1).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ if(m.length)add(['#8a1c5a','#240a1c'],k=>{text('How you moved',380,76);rows(m,580,k)},300,1300);
+ add(['#1b3fbf','#0a1030'],k=>{text('You stopped at',560,60);text(n0(s.other.length*ease(k*1.6)),800,240,'#4fd8ff');text('places besides home and work',900,48);text(n0(s.fresh)+' appear for the first time in your data',1040,42,'#bcd',500)});
+ const top=s.other.slice(0,5).map(q=>[pname(q.i),q.n,q.n+(q.n==1?' visit':' visits')]);
+ if(top.length)add(['#a34a00','#2a1200'],k=>{text('Your regular spots',380,76);rows(top,580,k)},300,1420);
+ const T=s.time.reduce((a,b)=>a+b,0);
+ add(['#24603a','#07180e'],k=>{text('Where your time went',380,70);rows([['Home',s.time[1]],['Work',s.time[2]],['Elsewhere',s.time[0]]].map(r=>[r[0],r[1],Math.round(100*r[1]/(T||1))+'%']),580,k);text('Share of time at recorded stops',1200,36,'#cec',500)},300,1230);
+ if(s.work.size)add(['#6b1f8f','#1a0826'],k=>{text('You showed up at work',520,60);text(n0(s.work.size*ease(k*1.6))+(s.work.size==1?' day':' days'),740,180,'#ff5fa2');if(s.commute)text('Typical trip in: '+s.commute+' minutes',900,50);if(s.leaveT!=null)text('Usually first out the door at '+clock(s.leaveT),1000,44)});
+ if(s.night)add(['#141f5c','#04061a'],k=>{text('Night owl moments',600,72);text(n0(s.night*ease(k*1.6)),840,240,'#ffb03a');text('times you got home between',950,48);text('midnight and 5 am',1020,48)});
+ if(s.best)add(['#b0233a','#2a060d'],k=>{text('Your biggest day',600,72);text(nice(s.best.m),780,96,'#ffd23a');text(n0(s.best.km*ease(k*1.6))+' km',1000,180)});
+ const far=Object.keys(s.far).length;
+ if(far)add(['#00668a','#021b26'],k=>{const ds=Object.keys(s.far).map(Number).sort((a,b)=>a-b);text('Out of town',600,96);text(far+(far==1?' day':' days')+' far from home',760,64,'#c6f432');text('Up to '+n0(s.farthest)+' km away (straight line)',880,46);text(nice(ds[0]*DAY)+(far>1?' – '+nice(ds.at(-1)*DAY):''),980,44,'#cde',500)});
+ const bk=[...s.buckets];
+ if(bk.length>1)add(['#3a2a8c','#0d0924'],k=>{text('Your rhythm',380,80);text('Distance per '+s.unit,450,40,'#bbb',500);const mx=Math.max(...bk.map(x=>x[1]),1),w=920/bk.length;bk.forEach((x,i)=>{const h=700*x[1]/mx*ease(k*1.8-i/bk.length*.5);c.fillStyle=x[1]==mx?'#c6f432':'#8b6cff';c.fillRect(80+i*w,1300-h,w*.78,h);if(bk.length<=13||i%Math.ceil(bk.length/8)==0){c.fillStyle='#ccc';c.font=`500 26px ${F}`;c.textAlign='left';c.fillText(blabel(x[0],s.unit),80+i*w,1350)}});const b=bk.find(x=>x[1]==mx);text('Peak: '+(s.unit=='day'?b[0]:s.unit=='month'?blabel(b[0],'month')+' '+b[0].slice(0,4):b[0])+', '+n0(mx)+' km',1480,52)},300,1510);
+ const got=badges(s).filter(b=>b.got).slice(0,6);
+ if(got.length)add(['#4a1d7a','#12062a'],k=>{text('Badges unlocked',300,80);const two=c.canvas.width>c.canvas.height;if(two)c.translate(-300,0);got.forEach((b,i0)=>{const i=two?i0%3:i0,y=480+i*200;if(two&&i0==3)c.translate(800,0);c.globalAlpha=ease(k*2-i*.15);text(b.icon,y,100,'#fff',400,80,150);text(b.name,y-38,54,'#c6f432',800,250,750);text(b.how,y+22,36,'#ddd',500,250,750);c.globalAlpha=1})},220,got.length>3&&st.width>st.height?1000:400+got.length*200);
+ add(['#111','#000'],k=>{text('Your trails',300,80);text('Every line you traced around home',370,40,'#aaa',500);route(k,440,1200)},220,1660);
+ add(['#c6f432','#6fbf4a'],k=>{const d='#151022',two=st.width>st.height,hx=two?-100:80;text('That’s a wrap',420,104,d,800,hx);text(period,500,40,d,600,hx);[[n0(s.km)+' km','travelled'],[n0(s.road/60)+' h','on the move'],[n0(s.other.length),'places'],[n0(s.work.size),'work days']].forEach((r,i)=>{const x=two?(i%2?620:-100):80,y=two?680+(i>>1)*240:730+i*230;text(r[0],y,130,d,800,x,two?600:920);text(r[1],y+60,42,d,500,x)})},310,st.width>st.height?990:1510);
+ return L}
+function draw(k){const s=slides[cur],W=st.width,H=st.height,g=c.createLinearGradient(0,0,W*.55,H);g.addColorStop(0,s.bg[0]);g.addColorStop(1,s.bg[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+ slides.forEach((_,i)=>{const w=(W-80-(slides.length-1)*8)/slides.length,x=40+i*(w+8);c.fillStyle='rgba(128,128,128,.45)';c.fillRect(x,40,w,8);c.fillStyle='#fff';c.fillRect(x,40,w*(i<cur?1:i==cur?Math.min(1,el/DUR):0),8)});
+ c.save();if(W>H){const z=Math.min(1.5,940/(s.y1-s.y0));c.translate(W/2-540*z,H/2+30-(s.y0+s.y1)/2*z);c.scale(z,z)}s.f(k);c.restore()}
+let last=0;function tick(now){const dt=Math.min(100,now-last);last=now;if(playing){el+=dt;if(el>=DUR){if(cur<slides.length-1){cur++;el=0}else{el=DUR;if(recorder){recorder.stop();recorder=null}playing=false;$('play').textContent='Replay'}}}draw(Math.min(1,el/2600));requestAnimationFrame(tick)}
+function go(i){cur=Math.max(0,Math.min(slides.length-1,i));el=0}
+function setPlay(v){playing=v;$('play').textContent=v?'Pause':'Play'}
+$('play').onclick=()=>{if(!playing&&cur==slides.length-1&&el>=DUR)go(0);setPlay(!playing)};
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('shape').onchange=()=>{cancelRec();const land=$('shape').value=='land';st.width=land?1920:1080;st.height=land?1080:1920;st.classList.toggle('land',land);document.querySelector('.top').classList.toggle('land',land);slides=make();go(cur);drawMap()};
+st.onclick=e=>go(cur+(e.offsetX<st.clientWidth/3?-1:1));
+let dl;(async()=>{if(!window.claude)return;dl=await claude.use('downloads');if(!dl){['rec','png','simrec','psave'].forEach(i=>$(i).hidden=true);$('msg').textContent='Saving isn’t available in this view. You can screen-record the story instead.'}})();
+function save(blob,name){if(dl){dl.save({filename:name,data:blob}).catch(()=>$('msg').textContent='The file wasn’t saved.');return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+$('png').onclick=()=>st.toBlob(b=>save(b,'wrapped-slide.png'));
+$('rec').onclick=()=>{if(recorder)return;const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+ if(!type||!st.captureStream){$('msg').textContent='This browser can’t record video. Try Chrome or Edge on a computer.';return}
+ const chunks=[],r=new MediaRecorder(st.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6});r.ondataavailable=e=>chunks.push(e.data);
+ r.onstop=()=>{save(new Blob(chunks,{type}),'my-wrapped-'+$('shape').value+'-'+iso(A)+'-to-'+iso(B-DAY)+(type.includes('mp4')?'.mp4':'.webm'));$('msg').textContent='Video ready.'};
+ go(0);setPlay(true);recorder=r;r.start();$('msg').textContent='Recording about '+Math.round(slides.length*DUR/1000)+' seconds. Keep this tab open and visible.'};
+function cancelRec(){if(recorder){recorder.onstop=null;recorder.stop();recorder=null;$('msg').textContent='Recording cancelled.'}}
+['prev','next'].forEach(i=>$(i).addEventListener('click',cancelRec));st.addEventListener('click',cancelRec);
+/* map */
+const mp=$('map'),m=mp.getContext('2d');let view;
+let R=1,recSize=null;
+const mw=()=>recSize?recSize[0]:mp.clientWidth,mh=()=>recSize?recSize[1]:mp.clientHeight;
+function fit(){const P=S.pts.filter(p=>dist(home,[p[1]/1e4,p[2]/1e4])<40);const la=P.map(p=>p[1]/1e4).sort((a,b)=>a-b),lo=P.map(p=>p[2]/1e4).sort((a,b)=>a-b);
+ if(!P.length){view={la:home[0],lo:home[1],s:2000};return drawMap()}
+ const q=(a,f)=>a[Math.floor((a.length-1)*f)],a=q(la,.01),b=q(la,.99),c_=q(lo,.01),d=q(lo,.99);
+ view={la:(a+b)/2,lo:(c_+d)/2,s:Math.min(mw()/((d-c_)*R||.05),mh()/(b-a||.05))*.9};drawMap()}
+function drawMap(){if(!D||!view||!mp.clientWidth)return;const w=mw(),h=mh(),r=recSize?2:devicePixelRatio||1;if(mp.width!=Math.round(w*r)||mp.height!=h*r){mp.width=w*r;mp.height=h*r}let here;if(sim){here=where(sim.k);if($('follow').checked){view.la=here.la;view.lo=here.lo}}m.setTransform(1,0,0,1,0,0);m.fillStyle='#0b0815';m.fillRect(0,0,mp.width,mp.height);m.setTransform(r,0,0,r,0,0);
+ const X=o=>w/2+(o-view.lo)*R*view.s,Y=a=>h/2-(a-view.la)*view.s,P=S.pts;m.strokeStyle=sim?'rgba(139,108,255,.16)':'rgba(139,108,255,.45)';m.lineWidth=1.2;m.beginPath();
+ for(let i=1;i<P.length;i++)if(P[i][0]-P[i-1][0]<90){m.moveTo(X(P[i-1][2]/1e4),Y(P[i-1][1]/1e4));m.lineTo(X(P[i][2]/1e4),Y(P[i][1]/1e4))}m.stroke();
+ [...S.places].reverse().forEach(q=>{const p=D.places[q.i];m.fillStyle=p[2]==1?'#c6f432':p[2]==2?'#ff5fa2':'#4fd8ff';m.beginPath();m.arc(X(p[1]),Y(p[0]),Math.min(11,2+Math.sqrt(q.n)),0,7);m.fill()});
+ m.fillStyle='#fff';m.font='12px '+F;S.places.slice(0,7).forEach(q=>{const p=D.places[q.i];if(p[2]||names[pkey(q.i)])m.fillText(pname(q.i),X(p[1])+10,Y(p[0])+4)});
+ let km=[.1,.5,1,2,5,10,25,50,100].find(k=>k/111*view.s>60)||100;m.fillRect(12,h-16,km/111*view.s,2);m.fillText(km+' km',12,h-22);
+ if(sim){const Q=sim.P,i=here.i;m.strokeStyle='#c6f432';m.lineWidth=3;m.lineJoin=m.lineCap='round';m.beginPath();m.moveTo(X(Q[0][2]/1e4),Y(Q[0][1]/1e4));
+  for(let j=1;j<=i;j++)Q[j][0]-Q[j-1][0]<90?m.lineTo(X(Q[j][2]/1e4),Y(Q[j][1]/1e4)):m.moveTo(X(Q[j][2]/1e4),Y(Q[j][1]/1e4));
+  if(here.move)m.lineTo(X(here.lo),Y(here.la));m.stroke();
+  const a=D.a.find(a=>here.t>=a[0]&&here.t<=a[1]);let av=$('ava').value;if(av=='auto')av=['🚗','🏍️','🚶','🚆','🚌','🚇','📍'][a?a[2]:6];
+  m.fillStyle=av?'rgba(255,255,255,.92)':'#ff5fa2';m.strokeStyle=av?'#ff5fa2':'#fff';m.beginPath();m.arc(X(here.lo),Y(here.la),av?19:9,0,7);m.fill();m.stroke();
+  if(av){m.fillStyle='#000';m.font='24px '+F;m.textAlign='center';m.textBaseline='middle';m.fillText(av,X(here.lo),Y(here.la)+2);m.textAlign='left';m.textBaseline='alphabetic'}
+  km2=D.a.reduce((n,a)=>a[0]>=sim.from&&a[0]<=here.t?n+a[3]:n,0);
+  m.fillStyle='rgba(0,0,0,.7)';m.fillRect(10,10,230,78);m.fillStyle='#fff';m.font='700 18px '+F;m.fillText(nice(here.t),20,34);m.font='15px '+F;m.fillText(clock(here.t%DAY)+(a?' · '+MODE[a[2]]:''),20,56);m.fillStyle='#c6f432';m.fillText(n0(km2)+' km so far',20,78)}}
+/* replay */
+let sim=null,srec=null;
+function unshape(){if(!recSize)return;recSize=null;mp.classList.remove('rland','rport');drawMap()}
+function build(){const v=$('day').value,from=v?+v*DAY:A,to=v?from+DAY:B,P=D.p.filter(p=>p[0]>=from&&p[0]<to);if(P.length<2)return null;
+ const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+(P[i][0]-P[i-1][0]<90?dist([P[i-1][1]/1e4,P[i-1][2]/1e4],[P[i][1]/1e4,P[i][2]/1e4]):.05));return{P,C,from,k:0,on:false}}
+function where(k){const{P,C}=sim,d=k*C.at(-1);let l=0,h=C.length-1;while(l<h){const x=(l+h+1)>>1;C[x]<=d?l=x:h=x-1}
+ const a=P[l],b=P[l+1]||a,move=b[0]-a[0]<90,f=move&&C[l+1]>C[l]?(d-C[l])/(C[l+1]-C[l]):0;
+ return{i:l,move,la:(a[1]+(b[1]-a[1])*f)/1e4,lo:(a[2]+(b[2]-a[2])*f)/1e4,t:a[0]+(b[0]-a[0])*f}}
+function frameView(){const la=sim.P.map(p=>p[1]/1e4),lo=sim.P.map(p=>p[2]/1e4),mn=x=>x.reduce((a,b)=>Math.min(a,b)),mx=x=>x.reduce((a,b)=>Math.max(a,b)),w=mw();
+ view=$('follow').checked?{la:la[0],lo:lo[0],s:w/.09}:{la:(mn(la)+mx(la))/2,lo:(mn(lo)+mx(lo))/2,s:Math.min(w/((mx(lo)-mn(lo))*R||.02),mh()/(mx(la)-mn(la)||.02))*.85}}
+function start(){if(!sim){sim=build();if(!sim){$('smsg').textContent='No route points for this choice.';return false}frameView()}if(sim.k>=1)sim.k=0;sim.on=true;$('sim').textContent='Pause';$('smsg').textContent='';setPlay(false);return true}
+function endRec(save_){if(!srec)return;if(!save_){srec.onstop=null;$('smsg').textContent='Recording cancelled.'}srec.stop();srec=null;unshape()}
+function stopSim(){endRec(false);sim=null;$('sim').textContent='▶ Simulate route';$('scrub').value=0}
+$('sim').onclick=()=>{if(sim&&sim.on){sim.on=false;$('sim').textContent='▶ Resume'}else start()};
+$('stop').onclick=()=>{stopSim();fit()};
+$('day').onchange=()=>{stopSim();fit();start()};
+$('ava').onchange=()=>{try{localStorage.setItem('tlw-ava',$('ava').value)}catch(e){}if(sim)drawMap()};
+try{$('ava').value=localStorage.getItem('tlw-ava')||''}catch(e){}
+$('follow').onchange=()=>{if(sim){frameView();drawMap()}};
+$('scrub').oninput=()=>{if(!sim){sim=build();if(!sim)return;frameView()}sim.k=$('scrub').value/1000;drawMap()};
+$('simrec').onclick=()=>{if(srec)return;const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+ if(!type||!mp.captureStream){$('smsg').textContent='This browser can’t record video. Try Chrome or Edge on a computer.';return}
+ stopSim();const port=$('rshape').value=='port';recSize=port?[540,960]:[960,540];mp.classList.add(port?'rport':'rland');if(!start()){unshape();return}drawMap();mp.scrollIntoView({block:'center'});const ch=[],r=new MediaRecorder(mp.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6});r.ondataavailable=e=>ch.push(e.data);
+ r.onstop=()=>{save(new Blob(ch,{type}),'my-route-'+$('rshape').value+(type.includes('mp4')?'.mp4':'.webm'));$('smsg').textContent='Replay video ready.'};srec=r;r.start();$('smsg').textContent='Recording. Keep this tab open and visible.'};
+let sl=0;function simTick(now){const dt=Math.min(100,now-sl);sl=now;if(sim&&sim.on){sim.k=Math.min(1,sim.k+dt/1000/+$('len').value);$('scrub').value=sim.k*1000;drawMap();if(sim.k>=1){sim.on=false;$('sim').textContent='▶ Replay';if(srec)setTimeout(()=>endRec(true),600)}}else if(srec)drawMap();requestAnimationFrame(simTick)}
+requestAnimationFrame(simTick);
+function days(){const set_=new Set(D.p.filter(p=>p[0]>=A&&p[0]<B).map(p=>Math.floor(p[0]/DAY)));$('day').innerHTML='<option value="">Whole selected period</option>'+[...set_].reverse().map(d=>`<option value="${d}">${nice(d*DAY)}${S.dayKm[d]?' · '+n0(S.dayKm[d])+' km':''}</option>`).join('')}
+let drag;mp.onpointerdown=e=>{$('follow').checked=false;drag=[e.clientX,e.clientY];mp.setPointerCapture(e.pointerId)};mp.onpointerup=mp.onpointercancel=()=>drag=null;
+mp.onpointermove=e=>{if(!drag)return;view.lo-=(e.clientX-drag[0])/view.s/R;view.la+=(e.clientY-drag[1])/view.s;drag=[e.clientX,e.clientY];drawMap()};
+const zoom=f=>{view.s*=f;drawMap()};mp.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.15:1/1.15)};$('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('fit').onclick=fit;
+/* page */
+const esc=t=>String(t).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
+const HEAT=['#241e3d','#3f2f7a','#6b4fd0','#a58bff','#c6f432'];
+function heat(){const s=S,v=Object.values(s.dayKm).sort((a,b)=>a-b),q=f=>v[Math.floor((v.length-1)*f)]||0,cut=[q(.35),q(.65),q(.9)];let h='',prev;
+ for(let m=A;m<B;m+=DAY){const d=new Date(m*60000),y=d.getUTCFullYear(),n=m/DAY,km=s.dayKm[n]||0,l=!km?0:km<=cut[0]?1:km<=cut[1]?2:km<=cut[2]?3:4;
+  if(y!=prev){if(prev)h+='</div>';h+=`<b>${y}</b><div class="yr">`;h+='<i></i>'.repeat((d.getUTCDay()+6)%7);prev=y}
+  const label=nice(m)+': '+n0(km)+' km';h+=`<button style="background:${HEAT[l]}" title="${label}" aria-label="${label}" data-d="${n}"></button>`}
+ $('heat').innerHTML=h+'</div>';$('hmsg').textContent=''}
+$('heat').onclick=e=>{const d=e.target.dataset.d;if(!d)return;$('hmsg').textContent=e.target.title;if(![...$('day').options].some(o=>o.value==d))return;$('day').value=d;stopSim();fit();if(start())mp.scrollIntoView({behavior:'smooth',block:'center'})};
+let wide=false;
+function poster(){const cv=$('poster'),g=cv.getContext('2d'),s=S,W=wide?1920:1080,H=wide?1080:1920;cv.width=W;cv.height=H;cv.className=wide?'laptop':'phone';
+ const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#3b1d8f');bg.addColorStop(1,'#0b0815');g.fillStyle=bg;g.fillRect(0,0,W,H);
+ const T=(t,x,y,size,col='#fff',w=800,max=900)=>{g.font=`${w} ${size}px ${F}`;while(g.measureText(t).width>max&&size>16)g.font=`${w} ${--size}px ${F}`;g.fillStyle=col;g.fillText(t,x,y)};
+ const box=(x,y,w,h)=>{g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.roundRect?g.roundRect(x,y,w,h,24):g.rect(x,y,w,h);g.fill()};
+ const trail=$('ptrail').checked,colW=wide?860:920;
+ T('MY TIMELINE WRAPPED',80,120,60,'#c6f432',800,colW);T(nice(A)+' to '+nice(B-DAY),80,175,34,'#cfc8ee',500,colW);
+ T(n0(s.km)+' km',80,370,170,'#fff',800,colW);T('travelled',80,425,38,'#cfc8ee',500);
+ [[n0(s.road/60)+' h','on the move'],[n0(s.other.length),'places'],[n0(s.work.size),'work days'],[s.best?n0(s.best.km)+' km':'–','biggest day']].forEach((r,i)=>{const w=(colW-20)/2,x=80+(i%2)*(w+20),y=475+(i>>1)*175;box(x,y,w,155);T(r[0],x+26,y+86,66,'#fff',800,w-50);T(r[1],x+26,y+128,30,'#cfc8ee',500)});
+ const got=badges(s).filter(b=>b.got).slice(0,6),bx=wide?1000:80,by=wide?80:870,bw=wide?840:920;
+ T('Badges',bx,by+30,42);got.forEach((b,i)=>{const w=(bw-40)/3,x=bx+(i%3)*(w+20),y=by+60+(i/3|0)*170;box(x,y,w,150);g.textAlign='center';T(b.icon,x+w/2,y+80,58,'#fff',400,w);T(b.name,x+w/2,y+125,28,'#fff',700,w-16);g.textAlign='left'});
+ if(!got.length)T('No badges for this period yet',bx,by+100,32,'#cfc8ee',500);
+ const bk=[...s.buckets],mx=Math.max(...bk.map(x=>x[1]),1),cy=wide?(trail?495:560):1330,ch=wide?(trail?130:380):(trail?110:400),w=bw/bk.length;
+ T('Distance per '+s.unit,bx,cy,36);bk.forEach((x,i)=>{const h=Math.max(3,ch*x[1]/mx);g.fillStyle=x[1]==mx?'#c6f432':'#a58bff';g.fillRect(bx+i*w,cy+20+ch-h,Math.max(1,w*.75),h);if(bk.length<=12){g.textAlign='center';T(blabel(x[0],s.unit),bx+i*w+w*.37,cy+ch+52,22,'#cfc8ee',500,w);g.textAlign='left'}});
+ const P=s.pts.filter(p=>dist(home,[p[1]/1e4,p[2]/1e4])<40);
+ if(trail&&P.length>1){const y0=wide?720:1530,h=wide?290:310,la=P.map(p=>p[1]).sort((a,b)=>a-b),lo=P.map(p=>p[2]).sort((a,b)=>a-b),q=(a,f)=>a[Math.floor((a.length-1)*f)],a=q(la,.01),b=q(la,.99),d=q(lo,.01),e=q(lo,.99),sc=Math.min(bw/((e-d)*R||1),h/(b-a||1));
+  g.save();g.beginPath();g.rect(bx,y0,bw,h);g.clip();g.strokeStyle='rgba(198,244,50,.6)';g.lineWidth=2;g.beginPath();for(let i=1;i<P.length;i++)if(P[i][0]-P[i-1][0]<90){for(const[j,f]of[[i-1,'moveTo'],[i,'lineTo']])g[f](bx+bw/2+(P[j][2]-(d+e)/2)*R*sc,y0+h/2-(P[j][1]-(a+b)/2)*sc)}g.stroke();g.restore()}
+}
+$('pph').onclick=$('plt').onclick=e=>{wide=e.target.id=='plt';$('pph').classList.toggle('on',!wide);$('plt').classList.toggle('on',wide);poster()};
+$('ptrail').onchange=()=>poster();
+$('psave').onclick=()=>{$('pmsg').textContent='';$('poster').toBlob(b=>save(b,'my-wrap-poster-'+(wide?'laptop':'phone')+'.png'))};
+function page(){const s=S;
+ $('badges').innerHTML=badges(s).sort((a,b)=>b.got-a.got).map(b=>`<div class="badge${b.got?'':' off'}"><i>${b.icon}</i><b>${b.name}</b><span>${b.got?'Earned: ':'Locked: '}${b.how}</span></div>`).join('');
+ heat();poster();
+ $('tiles').innerHTML=[[n0(s.km),'km travelled'],[n0(s.road/60),'hours on the move'],[n0(s.other.length),'places besides home and work'],[n0(s.work.size),'days at work'],[s.commute?s.commute+' min':'–','typical home to work'],[s.leaveT!=null?clock(s.leaveT):'–','typical first exit'],[n0(s.night),'arrivals home after midnight'],[n0(Object.keys(s.far).length),'days out of town']].map(t=>`<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join('');
+ const bk=[...s.buckets],mx=Math.max(...bk.map(x=>x[1]),1);$('bt').textContent='Distance per '+s.unit;
+ $('bars').innerHTML=bk.map(x=>`<div style="height:${100*x[1]/mx}%" title="${x[0]}: ${n0(x[1])} km"></div>`).join('');
+ $('blbl').innerHTML=bk.map((x,i)=>`<span>${bk.length<=13||i%Math.ceil(bk.length/10)==0?blabel(x[0],s.unit):''}</span>`).join('');
+ $('tbl').innerHTML='<tr><th>Place (tap to rename)</th><th>Visits</th><th>Hours</th></tr>'+s.places.slice(0,12).map(q=>`<tr><td><input data-i="${q.i}" value="${esc(pname(q.i))}" aria-label="Place name"></td><td>${q.n}</td><td>${n0(q.t/60)}</td></tr>`).join('');
+ $('tbl').querySelectorAll('input').forEach(i=>i.onchange=()=>{names[pkey(+i.dataset.i)]=i.value.trim();try{localStorage.setItem('tlw-names',JSON.stringify(names))}catch(e){}slides=make();go(cur);page();drawMap()})}
+function set(a,b,btn){cancelRec();if(a>b)[a,b]=[b,a];A=Math.max(MIN,a);B=Math.min(MAX,b)+DAY;if(B<=A)B=A+DAY;$('from').value=iso(A);$('to').value=iso(B-DAY);
+ [...$('presets').children].forEach(x=>x.classList.toggle('on',x==btn));stopSim();S=stats();slides=make();go(0);setPlay(true);page();days();fit()}
+addEventListener('resize',drawMap);
+/* loading */
+let ticking=false;
+function load(data){stopSim();D=data;
+ const tot={},at={};D.v.forEach(v=>{tot[v[2]]=(tot[v[2]]||0)+1;at[v[2]]=(at[v[2]]||0)+v[1]-v[0]});
+ let h=D.places.find(p=>p[2]==1);if(!h){const i=Object.keys(at).sort((a,b)=>at[b]-at[a])[0];h=D.places[i]||[D.p[0][1]/1e4,D.p[0][2]/1e4,0]}home=h;R=Math.cos(home[0]*Math.PI/180);
+ rank={};D.places.map((p,i)=>i).filter(i=>!D.places[i][2]).sort((a,b)=>(tot[b]||0)-(tot[a]||0)).forEach((i,r)=>rank[i]=r+1);
+ first={};D.v.forEach(v=>{if(!(v[2]in first))first[v[2]]=v[0]});
+ let lo=Infinity,hi=-Infinity;for(const l of [D.v,D.a])for(const x of l){lo=Math.min(lo,x[0]);hi=Math.max(hi,x[1])}for(const p of D.p){lo=Math.min(lo,p[0]);hi=Math.max(hi,p[0])}
+ MIN=Math.floor(lo/DAY)*DAY;MAX=Math.floor(hi/DAY)*DAY;
+ $('app').hidden=false;$('presets').innerHTML='';
+const yr=new Date(MAX*60000).getUTCFullYear(),Y=y=>[toMin(y+'-01-01'),toMin(y+'-12-31')];
+[[''+yr,...Y(yr)],[''+(yr-1),...Y(yr-1)],['Last 30 days',MAX-29*DAY,MAX],['Last 90 days',MAX-89*DAY,MAX],['All time',MIN,MAX]].forEach(p=>{const b=document.createElement('button');b.textContent=p[0];b.onclick=()=>set(p[1],p[2],b);$('presets').append(b)});
+$('presets').nextElementSibling.matches('select')&&$('presets').nextElementSibling.remove();
+const sel=document.createElement('select');sel.setAttribute('aria-label','Pick a month');sel.innerHTML='<option value="">Pick a month…</option>';
+for(let d=new Date(MAX*60000);d.getTime()/60000>=MIN;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1)))sel.add(new Option(MON[d.getUTCMonth()]+' '+d.getUTCFullYear(),d.toISOString().slice(0,7)));
+sel.onchange=()=>{if(!sel.value)return;const[y,mo]=sel.value.split('-').map(Number);set(Date.UTC(y,mo-1,1)/60000,Date.UTC(y,mo,0)/60000)};$('presets').after(sel);
+['from','to'].forEach(i=>{$(i).min=iso(MIN);$(i).max=iso(MAX);$(i).onchange=()=>{if($('from').value&&$('to').value)set(toMin($('from').value),toMin($('to').value))}});
+ set(...Y(yr),$('presets').children[0]);
+ if(!ticking){ticking=true;requestAnimationFrame(t=>{last=t;tick(t)})}}
+const MODEKEY={IN_PASSENGER_VEHICLE:0,MOTORCYCLING:1,WALKING:2,IN_TRAIN:3,IN_BUS:4,IN_SUBWAY:5};
+function parse(j){
+ const seg=Array.isArray(j)?j:j&&j.semanticSegments;
+ if(!seg)throw Error(j&&j.timelineObjects?'This is the old Google Takeout format. Export the Timeline from your phone instead.':'This doesn’t look like a Timeline export. Choose the Timeline JSON from your phone.');
+ const ll=s=>{if(s&&typeof s=='object')s=s.latLng;const m=String(s||'').match(/-?\d+(\.\d+)?/g);return m&&m.length>1?[+m[0],+m[1]]:null};
+ const mins=s=>Math.floor(Date.parse(String(s).slice(0,19)+'Z')/60000);
+ const places=[],idx={},V=[],Ac=[],raw=[],P=[],known={};
+ for(const f of j.userLocationProfile?.frequentPlaces||[]){const p=ll(f.placeLocation);if(p&&f.label)known[f.placeId]=known[f.label]={label:f.label,p}}
+ for(const s of seg){const a=mins(s.startTime),b=mins(s.endTime);if(!isFinite(a)||!isFinite(b))continue;
+  if(s.visit&&!+s.visit.hierarchyLevel){const c=s.visit.topCandidate||{},p=ll(c.placeLocation);if(!p)continue;const pid=c.placeId||c.placeID||p.join(),ty=String(c.semanticType||'').toUpperCase(),lab=known[pid]?.label;
+   let kind=/HOME/.test(ty)||lab=='HOME'?1:/WORK/.test(ty)||lab=='WORK'?2:0;
+   if(!kind)for(const[n,k]of[['HOME',1],['WORK',2]])if(known[n]&&dist(known[n].p,p)<.06)kind=k;
+   const key=kind==1?'HOME':kind==2?'WORK':pid;if(!(key in idx)){idx[key]=places.length;places.push([+p[0].toFixed(5),+p[1].toFixed(5),kind])}V.push([a,b,idx[key]])}
+  else if(s.activity){const x=s.activity,ty=String(x.topCandidate?.type||'').toUpperCase().replace(/ /g,'_');Ac.push([a,b,MODEKEY[ty]??6,+((+x.distanceMeters||0)/1000).toFixed(2)])}
+  if(s.timelinePath)for(const q of s.timelinePath){const p=ll(q.point),m=q.time?mins(q.time):a+(+q.durationMinutesOffsetFromStartTime||0);if(p)raw.push([m,p])}}
+ raw.sort((x,y)=>x[0]-y[0]);let prev;
+ for(const[m,p]of raw)if(!prev||dist(prev[1],p)>.12||m-prev[0]>360){P.push([m,Math.round(p[0]*1e4),Math.round(p[1]*1e4)]);prev=[m,p]}
+ for(const l of[V,Ac])l.sort((x,y)=>x[0]-y[0]);
+ if(!V.length&&!Ac.length)throw Error('No visits or trips were found in this file.');
+ return{places,v:V,a:Ac,p:P}}
+async function read(f){if(!f)return;$('umsg').textContent='Reading '+f.name+'…';
+ try{let j;try{j=JSON.parse(await f.text())}catch(e){throw Error('That file couldn’t be read as JSON.')}const data=parse(j);cancelRec();load(data);$('umsg').textContent='Loaded '+f.name+'. Scroll down for your wrap.'}
+ catch(e){$('umsg').textContent=e.message}}
+$('pick').onclick=()=>$('file').click();$('file').onchange=()=>{read($('file').files[0]);$('file').value=''};
+const drop=$('drop');addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');read(e.dataTransfer.files[0])});
+if(D)load(D);
+</script></body></html>
